@@ -8,21 +8,53 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { registerUser } from "@/lib/api"
+import { useUserStore } from "@/lib/user-store"
+import { toast } from "sonner"
+import { Loader2 } from "lucide-react"
 
 export default function RegisterPage() {
   const router = useRouter()
+  const setUser = useUserStore((state) => state.setUser)
+  const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
-    referralCode: "",
+    phone: "",
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Mock registration
-    router.push("/")
+
+    if (formData.password !== formData.confirmPassword) {
+      toast.error("Passwords do not match")
+      return
+    }
+
+    if (formData.password.length < 6) {
+      toast.error("Password must be at least 6 characters")
+      return
+    }
+
+    setLoading(true)
+    try {
+      const user = await registerUser({
+        email: formData.email,
+        password: formData.password,
+        name: formData.name,
+        phone: formData.phone || undefined,
+      })
+
+      setUser(user)
+      toast.success("Account created successfully!")
+      router.push("/")
+    } catch (error: any) {
+      toast.error(error.message || "Failed to create account")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -78,18 +110,25 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="referralCode">Referral Code (Optional)</Label>
+              <Label htmlFor="phone">Phone (Optional)</Label>
               <Input
-                id="referralCode"
-                value={formData.referralCode}
-                onChange={(e) => setFormData({ ...formData, referralCode: e.target.value })}
-                placeholder="Enter referral code"
+                id="phone"
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="Enter your phone number"
               />
-              <p className="text-xs text-muted-foreground">Get 5% off your first order with a referral code</p>
             </div>
 
-            <Button type="submit" className="w-full bg-black hover:bg-red-600" size="lg">
-              Create Account
+            <Button type="submit" className="w-full bg-black hover:bg-red-600" size="lg" disabled={loading}>
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Creating Account...
+                </>
+              ) : (
+                "Create Account"
+              )}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">

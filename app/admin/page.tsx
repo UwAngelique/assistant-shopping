@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Package, ShoppingCart, Users, DollarSign, TrendingUp, ImageIcon } from "lucide-react"
+import { Package, ShoppingCart, Users, DollarSign, TrendingUp, ImageIcon, LayoutDashboard, Tag } from "lucide-react"
 import Link from "next/link"
 
 export default function AdminDashboard() {
@@ -70,6 +70,25 @@ export default function AdminDashboard() {
 
         {/* Quick Actions */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-red-100 rounded-lg">
+                  <LayoutDashboard className="h-6 w-6 text-red-600" />
+                </div>
+                <CardTitle>Dashboard</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                Manage categories and products. Add new items to your inventory and view all your stock.
+              </p>
+              <Button className="w-full bg-black hover:bg-red-600" asChild>
+                <Link href="/admin/dashboard">Open Dashboard</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="flex items-center gap-3">

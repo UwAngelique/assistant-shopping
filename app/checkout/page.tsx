@@ -3,17 +3,47 @@
 import type React from "react"
 
 import { useCartStore } from "@/lib/cart-store"
+import { useUserStore } from "@/lib/user-store"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import { createOrder } from "@/lib/api"
+import { toast } from "sonner"
+import { Loader2 } from "lucide-react"
 
 export default function CheckoutPage() {
   const { items, getTotalPrice, clearCart } = useCartStore()
+  const user = useUserStore((state) => state.user)
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [formData, setFormData] = useState({
+    phone: "",
+    shippingAddress: "",
+  })
+
+  useEffect(() => {
+    if (!user) {
+      toast.error("Please login to continue")
+      router.push("/login")
+      return
+    }
+
+    if (items.length === 0) {
+      router.push("/cart")
+      return
+    }
+
+    // Pre-fill form with user data
+    if (user.phone) {
+      setFormData((prev) => ({ ...prev, phone: user.phone || "" }))
+    }
+    if (user.address) {
+      setFormData((prev) => ({ ...prev, shippingAddress: user.address || "" }))
+    }
+  }, [user, items, router])
 
   const subtotal = getTotalPrice()
   const shipping = 10
@@ -21,14 +51,45 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (!user) {
+      toast.error("Please login to continue")
+      router.push("/login")
+      return
+    }
+
+    if (!formData.shippingAddress.trim()) {
+      toast.error("Shipping address is required")
+      return
+    }
+
     setLoading(true)
+    try {
+      const orderItems = items.map((item) => ({
+        productName: item.name,
+        price: item.price,
+        quantity: item.quantity,
+      }))
 
-    // Simulate checkout process
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+      const order = await createOrder({
+        userId: user.id,
+        items: orderItems,
+        shippingAddress: formData.shippingAddress,
+        phone: formData.phone || undefined,
+      })
 
-    clearCart()
-    setLoading(false)
-    router.push("/order-confirmation")
+      clearCart()
+      toast.success("Order placed successfully!")
+      router.push(`/order-confirmation?orderNumber=${order.orderNumber}`)
+    } catch (error: any) {
+      toast.error(error.message || "Failed to place order")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (!user || items.length === 0) {
+    return null
   }
 
   if (items.length === 0) {
@@ -45,29 +106,29 @@ export default function CheckoutPage() {
           <div className="grid lg:grid-cols-3 gap-8">
             {/* Checkout Form */}
             <div className="lg:col-span-2 space-y-6">
-              {/* Contact Information */}
+              {/* User Information */}
               <Card>
                 <CardHeader>
                   <CardTitle>Contact Information</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="firstName">First Name</Label>
-                      <Input id="firstName" required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="lastName">Last Name</Label>
-                      <Input id="lastName" required />
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="userName">Name</Label>
+                    <Input id="userName" value={user.name} disabled />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" required />
+                    <Label htmlFor="userEmail">Email</Label>
+                    <Input id="userEmail" type="email" value={user.email} disabled />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="phone">Phone</Label>
-                    <Input id="phone" type="tel" required />
+                    <Input
+                      id="phone"
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      placeholder="Enter your phone number"
+                    />
                   </div>
                 </CardContent>
               </Card>
@@ -79,45 +140,14 @@ export default function CheckoutPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="address">Address</Label>
-                    <Input id="address" required />
-                  </div>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="city">City</Label>
-                      <Input id="city" required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="zipCode">ZIP Code</Label>
-                      <Input id="zipCode" required />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="country">Country</Label>
-                    <Input id="country" required />
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Payment Information */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Payment Information</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="cardNumber">Card Number</Label>
-                    <Input id="cardNumber" placeholder="1234 5678 9012 3456" required />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="expiry">Expiry Date</Label>
-                      <Input id="expiry" placeholder="MM/YY" required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="cvv">CVV</Label>
-                      <Input id="cvv" placeholder="123" required />
-                    </div>
+                    <Label htmlFor="shippingAddress">Full Address</Label>
+                    <Input
+                      id="shippingAddress"
+                      value={formData.shippingAddress}
+                      onChange={(e) => setFormData({ ...formData, shippingAddress: e.target.value })}
+                      placeholder="Street address, City, State, ZIP Code"
+                      required
+                    />
                   </div>
                 </CardContent>
               </Card>
@@ -162,7 +192,14 @@ export default function CheckoutPage() {
                     size="lg"
                     disabled={loading}
                   >
-                    {loading ? "Processing..." : "Place Order"}
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      "Place Order"
+                    )}
                   </Button>
                 </CardContent>
               </Card>

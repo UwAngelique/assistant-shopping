@@ -8,18 +8,38 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { loginUser } from "@/lib/api"
+import { useUserStore } from "@/lib/user-store"
+import { toast } from "sonner"
+import { Loader2 } from "lucide-react"
 
 export default function LoginPage() {
   const router = useRouter()
+  const setUser = useUserStore((state) => state.setUser)
+  const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Mock login
-    router.push("/")
+
+    setLoading(true)
+    try {
+      const user = await loginUser({
+        email: formData.email,
+        password: formData.password,
+      })
+
+      setUser(user)
+      toast.success("Login successful!")
+      router.push("/")
+    } catch (error: any) {
+      toast.error(error.message || "Failed to login")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -53,8 +73,15 @@ export default function LoginPage() {
               />
             </div>
 
-            <Button type="submit" className="w-full bg-black hover:bg-red-600" size="lg">
-              Sign In
+            <Button type="submit" className="w-full bg-black hover:bg-red-600" size="lg" disabled={loading}>
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Signing In...
+                </>
+              ) : (
+                "Sign In"
+              )}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">

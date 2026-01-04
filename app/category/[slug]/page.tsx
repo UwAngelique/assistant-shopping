@@ -1,34 +1,102 @@
-import { getCategoryBySlug, getProductsByCategory, carRentals, foodPackages } from "@/lib/db"
-import { ProductCard } from "@/components/product-card"
-import { CarRentalCard } from "@/components/car-rental-card"
-import { FoodPackageCard } from "@/components/food-package-card"
-import { notFound } from "next/navigation"
+"use client"
 
-export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
-  const category = getCategoryBySlug(slug)
+import { useState, useEffect } from "react"
+import { useParams } from "next/navigation"
+import { ProductCardAPI } from "@/components/product-card-api"
+import { getCategories, getProducts, type Category, type Product } from "@/lib/api"
+import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
+import { Input } from "@/components/ui/input"
+import { Search } from "lucide-react"
 
-  if (!category) {
-    notFound()
+export default function CategoryPage() {
+  const params = useParams()
+  const categoryId = params.slug as string
+  const [category, setCategory] = useState<Category | null>(null)
+  const [products, setProducts] = useState<Product[]>([])
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState("")
+
+  useEffect(() => {
+    fetchData()
+  }, [categoryId])
+
+  useEffect(() => {
+    filterProducts()
+  }, [products, searchTerm])
+
+  const fetchData = async () => {
+    setLoading(true)
+    try {
+      const [categoriesData, productsData] = await Promise.all([
+        getCategories(),
+        getProducts(),
+      ])
+      
+      const foundCategory = categoriesData.find(
+        (cat) => cat.id.toString() === categoryId
+      )
+      
+      if (!foundCategory) {
+        toast.error("Category not found")
+        return
+      }
+
+      setCategory(foundCategory)
+      
+      // Filter products by category
+      const categoryProducts = productsData.filter(
+        (product) => product.category && product.category.id === foundCategory.id
+      )
+      
+      setProducts(categoryProducts)
+      setFilteredProducts(categoryProducts)
+    } catch (error: any) {
+      console.error("Error fetching data:", error)
+      toast.error(error.message || "Failed to load category")
+    } finally {
+      setLoading(false)
+    }
   }
 
-  // Get appropriate items based on category
-  const products = getProductsByCategory(category.id)
-  const isCarRentals = category.slug === "car-rentals"
-  const isFoodPackages = category.slug === "food-packages"
+  const filterProducts = () => {
+    if (!searchTerm.trim()) {
+      setFilteredProducts(products)
+      return
+    }
+
+    const filtered = products.filter(
+      (product) =>
+        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (product.description && product.description.toLowerCase().includes(searchTerm.toLowerCase()))
+    )
+    setFilteredProducts(filtered)
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (!category) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-muted-foreground text-lg">Category not found</p>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen">
       {/* Category Hero */}
       <div className="relative h-64 bg-gradient-to-r from-black to-red-900">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-30"
-          style={{ backgroundImage: `url(${category.imageUrl})` }}
-        />
         <div className="relative container mx-auto px-4 h-full flex items-center">
           <div className="text-white">
             <h1 className="text-4xl md:text-5xl font-bold mb-4">{category.name}</h1>
-            <p className="text-lg text-gray-200 max-w-2xl text-pretty">{category.description}</p>
           </div>
         </div>
       </div>
@@ -36,29 +104,34 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       {/* Products Grid */}
       <div className="container mx-auto px-4 py-12">
         <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-bold">
-            {isCarRentals ? "Available Vehicles" : isFoodPackages ? "Food Packages" : "Products"}
-          </h2>
-          <div className="text-muted-foreground">
-            {isCarRentals
-              ? `${carRentals.length} vehicles`
-              : isFoodPackages
-                ? `${foodPackages.length} packages`
-                : `${products.length} products`}
+          <h2 className="text-2xl font-bold">Products</h2>
+          <div className="text-muted-foreground">{filteredProducts.length} products</div>
+        </div>
+
+        {/* Search */}
+        <div className="mb-6">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              placeholder="Search products in this category..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {isCarRentals
-            ? carRentals.map((car) => <CarRentalCard key={car.id} car={car} />)
-            : isFoodPackages
-              ? foodPackages.map((pkg) => <FoodPackageCard key={pkg.id} package={pkg} />)
-              : products.map((product) => <ProductCard key={product.id} product={product} />)}
-        </div>
-
-        {products.length === 0 && !isCarRentals && !isFoodPackages && (
+        {filteredProducts.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-muted-foreground text-lg">No products available in this category yet.</p>
+            <p className="text-muted-foreground text-lg">
+              {searchTerm ? "No products found matching your search." : "No products available in this category yet."}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredProducts.map((product) => (
+              <ProductCardAPI key={product.id} product={product} />
+            ))}
           </div>
         )}
       </div>

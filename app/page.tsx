@@ -1,14 +1,40 @@
+"use client"
+
+import { useState, useEffect } from "react"
 import { HeroSlideshow } from "@/components/hero-slideshow"
-import { CategoryCard } from "@/components/category-card"
-import { ProductCard } from "@/components/product-card"
-import { getActiveBanners, categories, getFeaturedProducts } from "@/lib/db"
+import { CategoryCardAPI } from "@/components/category-card-api"
+import { ProductCardAPI } from "@/components/product-card-api"
+import { getActiveBanners } from "@/lib/db"
+import { getCategories, getProducts, type Category, type Product } from "@/lib/api"
 import { Button } from "@/components/ui/button"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, Loader2 } from "lucide-react"
 import Link from "next/link"
 
 export default function HomePage() {
   const banners = getActiveBanners()
-  const featuredProducts = getFeaturedProducts()
+  const [categories, setCategories] = useState<Category[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchData()
+  }, [])
+
+  const fetchData = async () => {
+    try {
+      const [categoriesData, productsData] = await Promise.all([
+        getCategories(),
+        getProducts(),
+      ])
+      setCategories(categoriesData)
+      // Show first 8 products as featured
+      setProducts(productsData.slice(0, 8))
+    } catch (error) {
+      console.error("Error fetching data:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -24,11 +50,17 @@ export default function HomePage() {
               Discover our wide range of products across different categories
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {categories.map((category) => (
-              <CategoryCard key={category.id} category={category} />
-            ))}
-          </div>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {categories.map((category) => (
+                <CategoryCardAPI key={category.id} category={category} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -42,15 +74,25 @@ export default function HomePage() {
             </div>
             <Button variant="outline" asChild className="hidden md:flex bg-transparent">
               <Link href="/products">
-                View All <ArrowRight className="ml-2 h-4 w-4" />
+                View All Products <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">No products available yet</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {products.map((product) => (
+                <ProductCardAPI key={product.id} product={product} />
+              ))}
+            </div>
+          )}
           <div className="text-center mt-8 md:hidden">
             <Button asChild>
               <Link href="/products">
