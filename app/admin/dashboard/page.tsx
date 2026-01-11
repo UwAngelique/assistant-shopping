@@ -400,7 +400,7 @@ export default function DashboardPage() {
                           )}
                           <div className="flex gap-4 mt-2">
                             <span className="text-sm font-bold text-red-600">
-                              ${product.price.toFixed(2)}
+                              RWF {product.price.toFixed(2)}
                             </span>
                             <span className="text-sm text-muted-foreground">
                               Stock: {product.quantity}

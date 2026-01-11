@@ -70,7 +70,7 @@ export default function OrderConfirmationPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Amount:</span>
-                <span className="font-bold text-red-600 text-lg">${order.totalAmount.toFixed(2)}</span>
+                <span className="font-bold text-red-600 text-lg">RWF {order.totalAmount.toFixed(2)}</span>
               </div>
               {order.shippingAddress && (
                 <div>
@@ -94,7 +94,7 @@ export default function OrderConfirmationPage() {
                         <span>
                           {item.productName} x {item.quantity}
                         </span>
-                        <span className="font-medium">${item.subtotal.toFixed(2)}</span>
+                        <span className="font-medium">RWF {item.subtotal.toFixed(2)}</span>
                       </div>
                     ))}
                   </div>

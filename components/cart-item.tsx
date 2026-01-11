@@ -50,7 +50,7 @@ export function CartItemComponent({ item, onUpdateQuantity, onRemove }: CartItem
         >
           <X className="h-4 w-4" />
         </Button>
-        <div className="text-lg font-bold">${(item.price * item.quantity).toFixed(2)}</div>
+        <div className="text-lg font-bold">RWF {(item.price * item.quantity).toFixed(2)}</div>
       </div>
     </div>
   )

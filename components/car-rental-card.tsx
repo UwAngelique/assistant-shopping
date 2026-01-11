@@ -53,7 +53,7 @@ export function CarRentalCard({ car }: CarRentalCardProps) {
             <p className="text-muted-foreground">{car.model}</p>
           </div>
           <div className="text-right">
-            <div className="text-2xl font-bold text-red-600">${car.pricePerDay}</div>
+            <div className="text-2xl font-bold text-red-600">RWF {car.pricePerDay}</div>
             <div className="text-xs text-muted-foreground">per day</div>
           </div>
         </div>

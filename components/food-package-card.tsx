@@ -51,7 +51,7 @@ export function FoodPackageCard({ package: pkg }: FoodPackageCardProps) {
             ))}
           </ul>
         </div>
-        <div className="text-2xl font-bold text-red-600">${pkg.price.toFixed(2)}</div>
+        <div className="text-2xl font-bold text-red-600">RWF {pkg.price.toFixed(2)}</div>
       </CardContent>
       <CardFooter className="p-4 pt-0 gap-2">
         <Button className="flex-1 bg-black hover:bg-red-600 text-white" onClick={handleAddToCart}>

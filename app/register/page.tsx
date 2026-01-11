@@ -45,11 +45,12 @@ export default function RegisterPage() {
         password: formData.password,
         name: formData.name,
         phone: formData.phone || undefined,
+        role: "BUYER", // Registration is only for buyers
       })
 
       setUser(user)
       toast.success("Account created successfully!")
-      router.push("/")
+      router.push("/buyer/dashboard")
     } catch (error: any) {
       toast.error(error.message || "Failed to create account")
     } finally {
@@ -118,6 +119,12 @@ export default function RegisterPage() {
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 placeholder="Enter your phone number"
               />
+            </div>
+
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-sm text-blue-800">
+                <strong>Note:</strong> Registration is for buyers only. Sellers are added by administrators via database.
+              </p>
             </div>
 
             <Button type="submit" className="w-full bg-black hover:bg-red-600" size="lg" disabled={loading}>

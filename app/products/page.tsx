@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, Suspense } from "react"
+import { useSearchParams } from "next/navigation"
 import { ProductCardAPI } from "@/components/product-card-api"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -8,7 +9,8 @@ import { Search, Loader2 } from "lucide-react"
 import { getProducts, getCategories, type Product, type Category } from "@/lib/api"
 import { toast } from "sonner"
 
-export default function ProductsPage() {
+function ProductsContent() {
+  const searchParams = useSearchParams()
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([])
@@ -18,7 +20,12 @@ export default function ProductsPage() {
 
   useEffect(() => {
     fetchData()
-  }, [])
+    // Get search query from URL
+    const searchQuery = searchParams.get("search")
+    if (searchQuery) {
+      setSearchTerm(searchQuery)
+    }
+  }, [searchParams])
 
   useEffect(() => {
     filterProducts()
@@ -125,6 +132,18 @@ export default function ProductsPage() {
         )}
       </div>
     </div>
+  )
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen py-12 flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    }>
+      <ProductsContent />
+    </Suspense>
   )
 }
 

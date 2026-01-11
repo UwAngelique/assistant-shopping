@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import type { Banner } from "@/lib/db"
+import type { Banner } from "@/lib/api"
 
 interface HeroSlideshowProps {
   banners: Banner[]
@@ -40,26 +40,54 @@ export function HeroSlideshow({ banners }: HeroSlideshowProps) {
             index === currentSlide ? "opacity-100" : "opacity-0"
           }`}
         >
-          <Link href={banner.linkUrl} className="block h-full">
-            <div className="relative h-full">
+          {banner.linkUrl ? (
+            <Link href={banner.linkUrl} className="block h-full w-full">
+              <div className="relative h-full w-full cursor-pointer">
+                <img
+                  src={banner.imageUrl || "/placeholder.svg"}
+                  alt={banner.title}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = "/placeholder.svg"
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-transparent">
+                  <div className="container mx-auto h-full flex items-center px-4">
+                    <div className="max-w-2xl text-white">
+                      <h2 className="text-4xl md:text-6xl font-bold mb-4 text-balance drop-shadow-lg">{banner.title}</h2>
+                      {banner.description && (
+                        <p className="text-lg md:text-xl mb-6 text-pretty drop-shadow-md">{banner.description}</p>
+                      )}
+                      <Button size="lg" className="bg-red-600 hover:bg-red-700 text-white shadow-lg">
+                        Shop Now
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Link>
+          ) : (
+            <div className="relative h-full w-full">
               <img
                 src={banner.imageUrl || "/placeholder.svg"}
                 alt={banner.title}
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = "/placeholder.svg"
+                }}
               />
               <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-transparent">
                 <div className="container mx-auto h-full flex items-center px-4">
                   <div className="max-w-2xl text-white">
-                    <h2 className="text-4xl md:text-6xl font-bold mb-4 text-balance">{banner.title}</h2>
-                    <p className="text-lg md:text-xl mb-6 text-pretty">{banner.description}</p>
-                    <Button size="lg" className="bg-red-600 hover:bg-red-700 text-white">
-                      Shop Now
-                    </Button>
+                    <h2 className="text-4xl md:text-6xl font-bold mb-4 text-balance drop-shadow-lg">{banner.title}</h2>
+                    {banner.description && (
+                      <p className="text-lg md:text-xl mb-6 text-pretty drop-shadow-md">{banner.description}</p>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
-          </Link>
+          )}
         </div>
       ))}
 

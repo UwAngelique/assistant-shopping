@@ -93,10 +93,33 @@ export default function CategoryPage() {
   return (
     <div className="min-h-screen">
       {/* Category Hero */}
-      <div className="relative h-64 bg-gradient-to-r from-black to-red-900">
+      <div className="relative h-64 overflow-hidden">
+        {category.imageUrl ? (
+          <>
+            <img
+              src={category.imageUrl}
+              alt={category.name}
+              className="absolute inset-0 w-full h-full object-cover"
+              onError={(e) => {
+                // Fallback to gradient if image fails
+                (e.target as HTMLImageElement).style.display = 'none'
+                const parent = (e.target as HTMLImageElement).parentElement
+                if (parent) {
+                  const gradient = parent.querySelector('.gradient-fallback')
+                  if (gradient) {
+                    (gradient as HTMLElement).style.display = 'block'
+                  }
+                }
+              }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-transparent" />
+          </>
+        ) : (
+          <div className="gradient-fallback absolute inset-0 bg-gradient-to-r from-black to-red-900" />
+        )}
         <div className="relative container mx-auto px-4 h-full flex items-center">
           <div className="text-white">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">{category.name}</h1>
+            <h1 className="text-4xl md:text-5xl font-bold mb-4 drop-shadow-lg">{category.name}</h1>
           </div>
         </div>
       </div>

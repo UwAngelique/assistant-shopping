@@ -25,7 +25,7 @@ export function ProductCardAPI({ product }: ProductCardProps) {
       name: product.name,
       price: product.price,
       quantity: 1,
-      imageUrl: "/placeholder.svg",
+      imageUrl: product.imageUrl || "/placeholder.svg",
       type: "product",
     })
 
@@ -39,9 +39,12 @@ export function ProductCardAPI({ product }: ProductCardProps) {
       <Link href={`/product/${product.id}`}>
         <div className="relative h-64 overflow-hidden bg-gray-100">
           <img
-            src="/placeholder.svg"
+            src={product.imageUrl || "/placeholder.svg"}
             alt={product.name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = "/placeholder.svg"
+            }}
           />
           {!inStock && (
             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -60,7 +63,7 @@ export function ProductCardAPI({ product }: ProductCardProps) {
           {product.description || "No description available"}
         </p>
         <div className="flex items-center justify-between">
-          <span className="text-2xl font-bold text-red-600">${product.price.toFixed(2)}</span>
+          <span className="text-2xl font-bold text-red-600">RWF {product.price.toFixed(2)}</span>
           <span className="text-sm text-muted-foreground">Stock: {product.quantity}</span>
         </div>
       </CardContent>

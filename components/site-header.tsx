@@ -7,11 +7,19 @@ import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useState, useEffect } from "react"
 import { useCartStore } from "@/lib/cart-store"
+import { useUserStore } from "@/lib/user-store"
+import { useRouter } from "next/navigation"
+import { getCategories, type Category } from "@/lib/api"
 import Image from "next/image"
 
 export function SiteHeader() {
+  const router = useRouter()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [cartCount, setCartCount] = useState(0)
+  const [categories, setCategories] = useState<Category[]>([])
+  const [searchQuery, setSearchQuery] = useState("")
+  const user = useUserStore((state) => state.user)
+  const logout = useUserStore((state) => state.logout)
   const getTotalItems = useCartStore((state) => state.getTotalItems)
 
   useEffect(() => {
@@ -24,6 +32,28 @@ export function SiteHeader() {
     })
     return unsubscribe
   }, [])
+
+  // Fetch categories from database
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const data = await getCategories()
+        setCategories(data)
+      } catch (error) {
+        console.error("Failed to load categories:", error)
+      }
+    }
+    fetchCategories()
+  }, [])
+
+  // Handle search
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (searchQuery.trim()) {
+      router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`)
+      setSearchQuery("")
+    }
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
@@ -40,28 +70,35 @@ export function SiteHeader() {
             />
           </Link>
 
-          {/* Desktop Navigation */}
+          {/* Desktop Navigation - Dynamic Categories */}
           <nav className="hidden lg:flex items-center gap-6">
-            <Link href="/category/electronics" className="text-sm font-medium hover:text-red-600 transition-colors">
-              Electronics
-            </Link>
-            <Link href="/category/kids-kits" className="text-sm font-medium hover:text-red-600 transition-colors">
-              Kids Kits
-            </Link>
-            <Link href="/category/car-rentals" className="text-sm font-medium hover:text-red-600 transition-colors">
-              Car Rentals
-            </Link>
-            <Link href="/category/food-packages" className="text-sm font-medium hover:text-red-600 transition-colors">
-              Food Packages
-            </Link>
+            {categories.length > 0 ? (
+              categories.slice(0, 6).map((category) => (
+                <Link
+                  key={category.id}
+                  href={`/category/${category.id}`}
+                  className="text-sm font-medium hover:text-red-600 transition-colors whitespace-nowrap"
+                >
+                  {category.name}
+                </Link>
+              ))
+            ) : (
+              <div className="text-sm text-muted-foreground">Loading categories...</div>
+            )}
           </nav>
 
           {/* Search Bar */}
           <div className="hidden lg:flex flex-1 max-w-md mx-6">
-            <div className="relative w-full">
+            <form onSubmit={handleSearch} className="relative w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input type="search" placeholder="Search products..." className="pl-10" />
-            </div>
+              <Input
+                type="search"
+                placeholder="Search products..."
+                className="pl-10"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </form>
           </div>
 
           {/* Right Actions */}
@@ -81,15 +118,32 @@ export function SiteHeader() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href="/login">Login</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/register">Register</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/admin">Admin</Link>
-                </DropdownMenuItem>
+                {user ? (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link href={user.role === "SELLER" || user.employer ? "/seller/dashboard" : "/buyer/dashboard"}>
+                        Dashboard
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => {
+                        logout()
+                        router.push("/login")
+                      }}
+                    >
+                      Logout
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link href="/login">Login</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/register">Register</Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -121,38 +175,30 @@ export function SiteHeader() {
         {mobileMenuOpen && (
           <div className="md:hidden py-4 border-t">
             <nav className="flex flex-col gap-4">
-              <Link
-                href="/category/electronics"
-                className="text-sm font-medium hover:text-red-600"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Electronics
-              </Link>
-              <Link
-                href="/category/kids-kits"
-                className="text-sm font-medium hover:text-red-600"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Kids Kits
-              </Link>
-              <Link
-                href="/category/car-rentals"
-                className="text-sm font-medium hover:text-red-600"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Car Rentals
-              </Link>
-              <Link
-                href="/category/food-packages"
-                className="text-sm font-medium hover:text-red-600"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Food Packages
-              </Link>
-              <div className="relative">
+              {categories.length > 0 ? (
+                categories.map((category) => (
+                  <Link
+                    key={category.id}
+                    href={`/category/${category.id}`}
+                    className="text-sm font-medium hover:text-red-600"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {category.name}
+                  </Link>
+                ))
+              ) : (
+                <div className="text-sm text-muted-foreground">Loading categories...</div>
+              )}
+              <form onSubmit={handleSearch} className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input type="search" placeholder="Search products..." className="pl-10" />
-              </div>
+                <Input
+                  type="search"
+                  placeholder="Search products..."
+                  className="pl-10"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </form>
             </nav>
           </div>
         )}

@@ -262,7 +262,7 @@ export default function AdminProductsPage() {
                           <h3 className="font-semibold">{product.name}</h3>
                           <p className="text-sm text-muted-foreground line-clamp-1">{product.description}</p>
                           <div className="flex gap-2 mt-2">
-                            <span className="text-sm font-bold text-red-600">${product.price.toFixed(2)}</span>
+                            <span className="text-sm font-bold text-red-600">RWF {product.price.toFixed(2)}</span>
                             {product.featured && (
                               <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded">Featured</span>
                             )}

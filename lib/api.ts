@@ -6,10 +6,32 @@ const API_BASE_URL = 'http://localhost:8080/api'
 export interface Category {
   id: number
   name: string
+  imageUrl?: string
 }
 
 export interface CategoryRequest {
   name: string
+  imageUrl?: string
+}
+
+// Banner types
+export interface Banner {
+  id: number
+  title: string
+  description?: string
+  imageUrl?: string
+  linkUrl?: string
+  order?: number
+  isActive?: boolean
+}
+
+export interface BannerRequest {
+  title: string
+  description?: string
+  imageUrl?: string
+  linkUrl?: string
+  order?: number
+  isActive?: boolean
 }
 
 // Product types
@@ -20,6 +42,7 @@ export interface Product {
   price: number
   quantity: number
   category?: Category
+  imageUrl?: string
 }
 
 export interface ProductRequest {
@@ -28,6 +51,7 @@ export interface ProductRequest {
   price: number
   quantity: number
   categoryId?: number
+  imageUrl?: string
 }
 
 // API Response types
@@ -36,16 +60,17 @@ interface ApiResponse<T> {
   error?: string
   category?: T
   product?: T
+  banner?: T
 }
 
 // Category API functions
-export async function addCategory(name: string): Promise<Category> {
+export async function addCategory(name: string, imageUrl?: string): Promise<Category> {
   const response = await fetch(`${API_BASE_URL}/categories/register`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, imageUrl }),
   })
 
   const data: ApiResponse<Category> = await response.json()
@@ -62,18 +87,29 @@ export async function addCategory(name: string): Promise<Category> {
 }
 
 export async function getCategories(): Promise<Category[]> {
-  const response = await fetch(`${API_BASE_URL}/categories`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  })
+  try {
+    const response = await fetch(`${API_BASE_URL}/categories`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
 
-  if (!response.ok) {
-    throw new Error('Failed to fetch categories')
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || `Failed to fetch categories: ${response.status} ${response.statusText}`)
+    }
+
+    const data = await response.json()
+    console.log('Categories API Response:', data)
+    return Array.isArray(data) ? data : []
+  } catch (error: any) {
+    console.error('Error fetching categories:', error)
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      throw new Error('Cannot connect to backend server. Make sure it is running on http://localhost:8080')
+    }
+    throw error
   }
-
-  return response.json()
 }
 
 // Product API functions
@@ -110,18 +146,29 @@ export async function addProduct(product: ProductRequest): Promise<Product> {
 }
 
 export async function getProducts(): Promise<Product[]> {
-  const response = await fetch(`${API_BASE_URL}/products`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  })
+  try {
+    const response = await fetch(`${API_BASE_URL}/products`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
 
-  if (!response.ok) {
-    throw new Error('Failed to fetch products')
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || `Failed to fetch products: ${response.status} ${response.statusText}`)
+    }
+
+    const data = await response.json()
+    console.log('Products API Response:', data)
+    return Array.isArray(data) ? data : []
+  } catch (error: any) {
+    console.error('Error fetching products:', error)
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      throw new Error('Cannot connect to backend server. Make sure it is running on http://localhost:8080')
+    }
+    throw error
   }
-
-  return response.json()
 }
 
 // User types
@@ -131,6 +178,9 @@ export interface User {
   name: string
   phone?: string
   address?: string
+  role?: string // SELLER or BUYER
+  employeeRole?: string // OWNER, MANAGER, or STAFF (if employee)
+  employer?: User // If employee, reference to employer
 }
 
 export interface UserRequest {
@@ -139,6 +189,7 @@ export interface UserRequest {
   name: string
   phone?: string
   address?: string
+  role?: string
 }
 
 export interface LoginRequest {
@@ -202,6 +253,8 @@ export interface OrderTransaction {
   orderNumber: string
   totalAmount: number
   status: string
+  paymentStatus?: string
+  isPaid?: boolean
   shippingAddress: string
   phone?: string
   createdAt: string
@@ -266,5 +319,426 @@ export async function getOrderByOrderNumber(orderNumber: string): Promise<OrderT
   }
 
   return data
+}
+
+// Update Category
+export async function updateCategory(id: number, name: string, imageUrl?: string): Promise<Category> {
+  const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name, imageUrl }),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to update category')
+  }
+
+  return data.category
+}
+
+// Delete Category
+export async function deleteCategory(id: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to delete category')
+  }
+}
+
+// Banner API functions
+export async function getActiveBanners(): Promise<Banner[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/banners/active`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || `Failed to fetch banners: ${response.status} ${response.statusText}`)
+    }
+
+    return response.json()
+  } catch (error: any) {
+    console.error('Error fetching banners:', error)
+    return [] // Return empty array on error
+  }
+}
+
+export async function getAllBanners(): Promise<Banner[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/banners`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || `Failed to fetch banners: ${response.status} ${response.statusText}`)
+    }
+
+    return response.json()
+  } catch (error: any) {
+    console.error('Error fetching banners:', error)
+    throw error
+  }
+}
+
+export async function addBanner(banner: BannerRequest): Promise<Banner> {
+  const response = await fetch(`${API_BASE_URL}/banners`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(banner),
+  })
+
+  const data: ApiResponse<Banner> = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to add banner')
+  }
+
+  if (!data.banner) {
+    throw new Error('Invalid response from server')
+  }
+
+  return data.banner
+}
+
+export async function updateBanner(id: number, banner: BannerRequest): Promise<Banner> {
+  const response = await fetch(`${API_BASE_URL}/banners/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(banner),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to update banner')
+  }
+
+  return data.banner
+}
+
+export async function deleteBanner(id: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/banners/${id}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to delete banner')
+  }
+}
+
+// Update Product
+export async function updateProduct(id: number, product: Partial<ProductRequest>): Promise<Product> {
+  const response = await fetch(`${API_BASE_URL}/products/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(product),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to update product')
+  }
+
+  return data.product
+}
+
+// Delete Product
+export async function deleteProduct(id: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/products/${id}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to delete product')
+  }
+}
+
+// Update Order Status
+export async function updateOrderStatus(orderId: number, status: string): Promise<OrderTransaction> {
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/status`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ status }),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to update order status')
+  }
+
+  return data.order
+}
+
+// Update Payment Status
+export async function updatePaymentStatus(orderId: number, isPaid: boolean, paymentStatus?: string): Promise<OrderTransaction> {
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/payment`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ isPaid, paymentStatus }),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to update payment status')
+  }
+
+  return data.order
+}
+
+// Get All Orders (for seller)
+export async function getAllOrders(): Promise<OrderTransaction[]> {
+  const response = await fetch(`${API_BASE_URL}/orders/all`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch orders')
+  }
+
+  return response.json()
+}
+
+// Reports
+export interface SalesReport {
+  totalSales: number
+  totalOrders: number
+  paidOrders: number
+  pendingOrders: number
+  deliveredOrders: number
+  unpaidOrders: number
+}
+
+export interface ProductStatistics {
+  totalProducts: number
+  inStockProducts: number
+  outOfStockProducts: number
+  totalStockQuantity: number
+}
+
+export interface PaymentStatistics {
+  paidOrders: number
+  unpaidOrders: number
+  paidAmount: number
+  unpaidAmount: number
+}
+
+export async function getSalesReport(): Promise<SalesReport> {
+  const response = await fetch(`${API_BASE_URL}/reports/sales`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch sales report')
+  }
+
+  return response.json()
+}
+
+export async function getProductStatistics(): Promise<ProductStatistics> {
+  const response = await fetch(`${API_BASE_URL}/reports/products`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch product statistics')
+  }
+
+  return response.json()
+}
+
+export async function getPaymentStatistics(): Promise<PaymentStatistics> {
+  const response = await fetch(`${API_BASE_URL}/reports/payments`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch payment statistics')
+  }
+
+  return response.json()
+}
+
+// Image Upload
+export async function uploadImage(file: File): Promise<string> {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch(`${API_BASE_URL}/upload/image`, {
+    method: 'POST',
+    body: formData,
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to upload image')
+  }
+
+  return data.imageUrl
+}
+
+// Employee Management
+export interface AddEmployeeRequest {
+  sellerId: number
+  email: string
+  password: string
+  name: string
+  employeeRole?: string // OWNER, MANAGER, STAFF
+  phone?: string
+}
+
+export interface UpdateEmployeeRequest {
+  sellerId: number
+  name?: string
+  employeeRole?: string
+  phone?: string
+}
+
+export interface UpdateEmployeePasswordRequest {
+  sellerId: number
+  newPassword: string
+}
+
+// Add Employee
+export async function addEmployee(request: AddEmployeeRequest): Promise<User> {
+  const response = await fetch(`${API_BASE_URL}/employees`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to add employee')
+  }
+
+  return data.employee
+}
+
+// Get Employees
+export async function getEmployees(sellerId: number): Promise<User[]> {
+  const response = await fetch(`${API_BASE_URL}/employees/seller/${sellerId}`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to fetch employees')
+  }
+
+  return data
+}
+
+// Update Employee
+export async function updateEmployee(employeeId: number, request: UpdateEmployeeRequest): Promise<User> {
+  const response = await fetch(`${API_BASE_URL}/employees/${employeeId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to update employee')
+  }
+
+  return data.employee
+}
+
+// Update Employee Password
+export async function updateEmployeePassword(employeeId: number, request: UpdateEmployeePasswordRequest): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/employees/${employeeId}/password`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to update employee password')
+  }
+}
+
+// Delete Employee
+export async function deleteEmployee(employeeId: number, sellerId: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/employees/${employeeId}?sellerId=${sellerId}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to delete employee')
+  }
 }
 

@@ -34,7 +34,13 @@ export default function LoginPage() {
 
       setUser(user)
       toast.success("Login successful!")
-      router.push("/")
+      
+      // Redirect based on role
+      if (user.role === "SELLER") {
+        router.push("/seller/dashboard")
+      } else {
+        router.push("/buyer/dashboard")
+      }
     } catch (error: any) {
       toast.error(error.message || "Failed to login")
     } finally {

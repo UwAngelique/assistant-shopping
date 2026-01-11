@@ -219,7 +219,7 @@ export default function ReferralPage() {
                         <p className="text-sm text-muted-foreground">{earning.date}</p>
                       </div>
                       <div className="flex items-center gap-4">
-                        <span className="font-bold text-red-600">${earning.amount.toFixed(2)}</span>
+                        <span className="font-bold text-red-600">RWF {earning.amount.toFixed(2)}</span>
                         <span
                           className={`text-xs px-2 py-1 rounded ${
                             earning.status === "paid" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"

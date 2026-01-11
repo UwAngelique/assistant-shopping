@@ -4,14 +4,14 @@ import { useState, useEffect } from "react"
 import { HeroSlideshow } from "@/components/hero-slideshow"
 import { CategoryCardAPI } from "@/components/category-card-api"
 import { ProductCardAPI } from "@/components/product-card-api"
-import { getActiveBanners } from "@/lib/db"
-import { getCategories, getProducts, type Category, type Product } from "@/lib/api"
+import { getActiveBanners, getCategories, getProducts, type Category, type Product, type Banner } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, Loader2 } from "lucide-react"
 import Link from "next/link"
+import { toast } from "sonner"
 
 export default function HomePage() {
-  const banners = getActiveBanners()
+  const [banners, setBanners] = useState<Banner[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
@@ -21,16 +21,48 @@ export default function HomePage() {
   }, [])
 
   const fetchData = async () => {
+    setLoading(true)
     try {
-      const [categoriesData, productsData] = await Promise.all([
+      console.log("🔍 Checking backend connection...")
+      console.log("📍 Backend URL: http://localhost:8080")
+      
+      const [bannersData, categoriesData, productsData] = await Promise.all([
+        getActiveBanners(),
         getCategories(),
         getProducts(),
       ])
-      setCategories(categoriesData)
+      
+      setBanners(bannersData || [])
+      setCategories(categoriesData || [])
       // Show first 8 products as featured
-      setProducts(productsData.slice(0, 8))
-    } catch (error) {
-      console.error("Error fetching data:", error)
+      setProducts((productsData || []).slice(0, 8))
+      
+      console.log("✅ Backend connection successful!")
+      console.log("📊 Backend Data Summary:")
+      console.log(`   - Banners: ${bannersData?.length || 0}`)
+      console.log(`   - Categories: ${categoriesData?.length || 0}`)
+      console.log(`   - Products: ${productsData?.length || 0}`)
+      console.log("📦 Full data:", {
+        banners: bannersData,
+        categories: categoriesData,
+        products: productsData,
+      })
+    } catch (error: any) {
+      console.error("❌ Backend connection failed!")
+      console.error("🔴 Error details:", error)
+      console.error("📍 Attempted URL: http://localhost:8080")
+      console.error("💡 Make sure the backend server is running on port 8080")
+      
+      // Show user-friendly error message
+      if (error.message?.includes("fetch") || error.message?.includes("connect")) {
+        toast.error("Cannot connect to backend. Please ensure the server is running on http://localhost:8080")
+      } else {
+        toast.error(error.message || "Failed to load data from backend")
+      }
+      // Set empty arrays on error to prevent crashes
+      setBanners([])
+      setCategories([])
+      setProducts([])
     } finally {
       setLoading(false)
     }
@@ -49,10 +81,20 @@ export default function HomePage() {
             <p className="text-muted-foreground text-lg text-balance">
               Discover our wide range of products across different categories
             </p>
+            {!loading && categories.length > 0 && (
+              <p className="text-sm text-muted-foreground mt-2">
+                {categories.length} {categories.length === 1 ? 'category' : 'categories'} available
+              </p>
+            )}
           </div>
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : categories.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground text-lg mb-4">No categories available yet</p>
+              <p className="text-sm text-muted-foreground">Categories will appear here once they are added</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

@@ -64,7 +64,7 @@ export function ProductCard({ product }: ProductCardProps) {
         </Link>
         <p className="text-sm text-muted-foreground mb-3 line-clamp-2 text-pretty">{product.description}</p>
         <div className="flex items-center justify-between">
-          <span className="text-2xl font-bold text-red-600">${product.price.toFixed(2)}</span>
+          <span className="text-2xl font-bold text-red-600">RWF {product.price.toFixed(2)}</span>
         </div>
       </CardContent>
       <CardFooter className="p-4 pt-0">

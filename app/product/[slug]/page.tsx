@@ -60,7 +60,7 @@ export default function ProductPage() {
       name: product.name,
       price: product.price,
       quantity: quantity,
-      imageUrl: "/placeholder.svg",
+      imageUrl: product.imageUrl || "/placeholder.svg",
       type: "product",
     })
     
@@ -111,9 +111,12 @@ export default function ProductPage() {
           <div className="space-y-4">
             <div className="relative aspect-square overflow-hidden rounded-lg bg-gray-100">
               <img
-                src="/placeholder.svg"
+                src={product.imageUrl || "/placeholder.svg"}
                 alt={product.name}
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = "/placeholder.svg"
+                }}
               />
               {!inStock && (
                 <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -131,7 +134,7 @@ export default function ProductPage() {
             </div>
 
             <div className="flex items-baseline gap-4">
-              <span className="text-4xl font-bold text-red-600">${product.price.toFixed(2)}</span>
+              <span className="text-4xl font-bold text-red-600">RWF {product.price.toFixed(2)}</span>
               {!inStock && <Badge variant="destructive">Out of Stock</Badge>}
             </div>
 

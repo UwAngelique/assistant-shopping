@@ -81,7 +81,7 @@ export default function AdminOrdersPage() {
                     </div>
                     <div>
                       <span className="text-muted-foreground">Total:</span>
-                      <p className="font-medium text-red-600">${order.total.toFixed(2)}</p>
+                      <p className="font-medium text-red-600">RWF {order.total.toFixed(2)}</p>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Date:</span>
