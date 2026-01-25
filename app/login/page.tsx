@@ -12,6 +12,7 @@ import { loginUser } from "@/lib/api"
 import { useUserStore } from "@/lib/user-store"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
+import Image from "next/image"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -49,9 +50,22 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4">
+    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-gray-50">
       <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
+        <CardHeader className="text-center space-y-3">
+          {/* Logo inside the form */}
+          <div className="flex justify-center pb-2">
+            <Link href="/" className="flex items-center justify-center">
+              <Image
+                src="/images/logo.jpg"
+                alt="Shopping Assistant"
+                width={300}
+                height={100}
+                className="h-16 md:h-20 w-auto object-contain"
+                priority
+              />
+            </Link>
+          </div>
           <CardTitle className="text-3xl font-bold">Welcome Back</CardTitle>
           <p className="text-muted-foreground mt-2">Sign in to your account</p>
         </CardHeader>

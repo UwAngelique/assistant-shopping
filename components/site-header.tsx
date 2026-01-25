@@ -9,7 +9,7 @@ import { useState, useEffect } from "react"
 import { useCartStore } from "@/lib/cart-store"
 import { useUserStore } from "@/lib/user-store"
 import { useRouter } from "next/navigation"
-import { getCategories, type Category } from "@/lib/api"
+import { getCategoriesWithProducts, type Category } from "@/lib/api"
 import Image from "next/image"
 
 export function SiteHeader() {
@@ -33,11 +33,11 @@ export function SiteHeader() {
     return unsubscribe
   }, [])
 
-  // Fetch categories from database
+  // Fetch categories from database (only those with products)
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const data = await getCategories()
+        const data = await getCategoriesWithProducts()
         setCategories(data)
       } catch (error) {
         console.error("Failed to load categories:", error)
@@ -58,14 +58,14 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
       <div className="container mx-auto px-4">
-        <div className="flex h-36 items-center justify-between gap-4">
+        <div className="flex h-24 items-center justify-between gap-4">
           <Link href="/" className="flex items-center shrink-0">
             <Image
               src="/images/logo.jpg"
               alt="Shopping Assistant"
-              width={450}
-              height={128}
-              className="h-32 w-auto object-contain"
+              width={400}
+              height={150}
+              className="h-24 md:h-28 w-auto object-contain"
               priority
             />
           </Link>

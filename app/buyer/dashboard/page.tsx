@@ -87,6 +87,36 @@ export default function BuyerDashboardPage() {
       : "bg-red-100 text-red-800 border-red-300"
   }
 
+  const getStatusProgress = (status: string) => {
+    const statusOrder = ["OPEN", "CONFIRMED", "SHIPPED", "DELIVERED"]
+    const currentIndex = statusOrder.indexOf(status?.toUpperCase() || "OPEN")
+    const totalSteps = statusOrder.length
+    
+    if (currentIndex === -1) return "Status: " + status
+    
+    const progress = ((currentIndex + 1) / totalSteps) * 100
+    
+    return (
+      <div className="w-full">
+        <div className="flex items-center justify-between text-xs mb-1">
+          <span>Progress: {Math.round(progress)}%</span>
+          <span>{currentIndex + 1} of {totalSteps}</span>
+        </div>
+        <div className="w-full bg-gray-200 rounded-full h-1.5">
+          <div
+            className={`h-1.5 rounded-full transition-all ${
+              status === "DELIVERED" ? "bg-green-600" :
+              status === "SHIPPED" ? "bg-blue-600" :
+              status === "CONFIRMED" ? "bg-yellow-600" :
+              "bg-orange-600"
+            }`}
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
+    )
+  }
+
   if (!user) {
     return null
   }
@@ -244,10 +274,16 @@ export default function BuyerDashboardPage() {
                         </TableCell>
                         <TableCell className="font-bold text-red-600">RWF {order.totalAmount.toFixed(2)}</TableCell>
                         <TableCell>
-                          <div className={`px-2 py-1 rounded text-xs font-semibold inline-block ${getStatusColor(order.status)}`}>
-                            <div className="flex items-center gap-1">
-                              {getStatusIcon(order.status)}
-                              {order.status}
+                          <div className="space-y-2">
+                            <div className={`px-2 py-1 rounded text-xs font-semibold inline-block ${getStatusColor(order.status)}`}>
+                              <div className="flex items-center gap-1">
+                                {getStatusIcon(order.status)}
+                                {order.status}
+                              </div>
+                            </div>
+                            {/* Order Status Progress */}
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                              {getStatusProgress(order.status)}
                             </div>
                           </div>
                         </TableCell>
@@ -285,8 +321,13 @@ export default function BuyerDashboardPage() {
                               {selectedOrder?.id === order.id ? "Hide" : "Details"}
                             </Button>
                             <Button variant="outline" size="sm" asChild>
-                              <Link href={`/order-confirmation?orderNumber=${order.orderNumber}`}>
-                                View
+                              <Link href={`/order-confirmation?orderNumber=${order.orderNumber}&paymentMethod=${order.paymentMethod || ""}`}>
+                                View Details
+                              </Link>
+                            </Button>
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href={`/orders/track?orderNumber=${order.orderNumber}`}>
+                                Track Order
                               </Link>
                             </Button>
                           </div>

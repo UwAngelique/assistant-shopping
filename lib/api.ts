@@ -43,6 +43,7 @@ export interface Product {
   quantity: number
   category?: Category
   imageUrl?: string
+  featured?: boolean
 }
 
 export interface ProductRequest {
@@ -52,6 +53,7 @@ export interface ProductRequest {
   quantity: number
   categoryId?: number
   imageUrl?: string
+  featured?: boolean
 }
 
 // API Response types
@@ -112,6 +114,31 @@ export async function getCategories(): Promise<Category[]> {
   }
 }
 
+export async function getCategoriesWithProducts(): Promise<Category[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/categories/with-products`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || `Failed to fetch categories: ${response.status} ${response.statusText}`)
+    }
+
+    const data = await response.json()
+    return Array.isArray(data) ? data : []
+  } catch (error: any) {
+    console.error('Error fetching categories with products:', error)
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      throw new Error('Cannot connect to backend server. Make sure it is running on http://localhost:8080')
+    }
+    throw error
+  }
+}
+
 // Product API functions
 export async function addProduct(product: ProductRequest): Promise<Product> {
   try {
@@ -164,6 +191,31 @@ export async function getProducts(): Promise<Product[]> {
     return Array.isArray(data) ? data : []
   } catch (error: any) {
     console.error('Error fetching products:', error)
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      throw new Error('Cannot connect to backend server. Make sure it is running on http://localhost:8080')
+    }
+    throw error
+  }
+}
+
+export async function getFeaturedProducts(): Promise<Product[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/products/featured`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || `Failed to fetch featured products: ${response.status} ${response.statusText}`)
+    }
+
+    const data = await response.json()
+    return Array.isArray(data) ? data : []
+  } catch (error: any) {
+    console.error('Error fetching featured products:', error)
     if (error instanceof TypeError && error.message.includes('fetch')) {
       throw new Error('Cannot connect to backend server. Make sure it is running on http://localhost:8080')
     }
@@ -242,10 +294,15 @@ export interface OrderItem {
 }
 
 export interface OrderRequest {
-  userId: number
+  userId?: number
   items: OrderItem[]
   shippingAddress: string
   phone?: string
+  paymentMethod?: string
+  // Guest checkout fields
+  guestName?: string
+  guestEmail?: string
+  guestAddress?: string
 }
 
 export interface OrderTransaction {
@@ -255,6 +312,7 @@ export interface OrderTransaction {
   status: string
   paymentStatus?: string
   isPaid?: boolean
+  paymentMethod?: string
   shippingAddress: string
   phone?: string
   createdAt: string
@@ -455,6 +513,24 @@ export async function deleteBanner(id: number): Promise<void> {
 }
 
 // Update Product
+export async function addStockToProduct(id: number, quantity: number): Promise<Product> {
+  const response = await fetch(`${API_BASE_URL}/products/${id}/add-stock`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ quantity }),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to add stock')
+  }
+
+  return data.product
+}
+
 export async function updateProduct(id: number, product: Partial<ProductRequest>): Promise<Product> {
   const response = await fetch(`${API_BASE_URL}/products/${id}`, {
     method: 'PUT',
@@ -739,6 +815,141 @@ export async function deleteEmployee(employeeId: number, sellerId: number): Prom
 
   if (!response.ok || data.error) {
     throw new Error(data.error || 'Failed to delete employee')
+  }
+}
+
+// Site Settings types
+export interface SiteSettings {
+  [key: string]: string
+}
+
+// Payment Settings types
+export interface PaymentSettings {
+  id: number
+  paymentMethod: string
+  paymentValue?: string
+  displayName?: string
+  isActive?: boolean
+}
+
+export interface PaymentSettingRequest {
+  paymentMethod: string
+  paymentValue?: string
+  displayName?: string
+  isActive?: boolean
+}
+
+// Get active site settings
+export async function getActiveSiteSettings(): Promise<SiteSettings> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/site-settings/active`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || `Failed to fetch site settings: ${response.status} ${response.statusText}`)
+    }
+
+    return response.json()
+  } catch (error: any) {
+    console.error('Error fetching site settings:', error)
+    // Return empty object on error to prevent crashes
+    return {}
+  }
+}
+
+// Save site setting
+export async function saveSiteSetting(key: string, value: string, isActive: boolean = true): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/site-settings`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ key, value, isActive }),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to save site setting')
+  }
+}
+
+// Get active payment settings
+export async function getActivePaymentSettings(): Promise<PaymentSettings[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/payment-settings/active`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || `Failed to fetch payment settings: ${response.status} ${response.statusText}`)
+    }
+
+    return response.json()
+  } catch (error: any) {
+    console.error('Error fetching payment settings:', error)
+    return []
+  }
+}
+
+// Get all payment settings
+export async function getAllPaymentSettings(): Promise<PaymentSettings[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/payment-settings`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || `Failed to fetch payment settings: ${response.status} ${response.statusText}`)
+    }
+
+    return response.json()
+  } catch (error: any) {
+    console.error('Error fetching payment settings:', error)
+    throw error
+  }
+}
+
+// Save payment setting
+export async function savePaymentSetting(setting: PaymentSettingRequest): Promise<PaymentSettings> {
+  const response = await fetch(`${API_BASE_URL}/payment-settings`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(setting),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to save payment setting')
+  }
+
+  return data.setting
+}
+
+// Get payment setting by method (helper - fetches all and filters)
+export async function getPaymentSettingByMethod(method: string): Promise<PaymentSettings | null> {
+  try {
+    const settings = await getAllPaymentSettings()
+    return settings.find((s) => s.paymentMethod === method) || null
+  } catch (error) {
+    console.error('Error fetching payment setting:', error)
+    return null
   }
 }
 

@@ -13,27 +13,43 @@ interface HeroSlideshowProps {
 export function HeroSlideshow({ banners }: HeroSlideshowProps) {
   const [currentSlide, setCurrentSlide] = useState(0)
 
+  // Filter out banners without images
+  const validBanners = banners.filter((banner) => banner.imageUrl && banner.imageUrl.trim() !== "")
+
   useEffect(() => {
+    // Reset to first slide when banners change or ensure currentSlide is within bounds
+    if (validBanners.length > 0) {
+      setCurrentSlide((prev) => Math.min(prev, validBanners.length - 1))
+    } else {
+      setCurrentSlide(0)
+    }
+  }, [validBanners.length])
+
+  useEffect(() => {
+    if (validBanners.length === 0) return
+
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % banners.length)
+      setCurrentSlide((prev) => (prev + 1) % validBanners.length)
     }, 5000)
 
     return () => clearInterval(timer)
-  }, [banners.length])
+  }, [validBanners.length])
 
   const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % banners.length)
+    if (validBanners.length === 0) return
+    setCurrentSlide((prev) => (prev + 1) % validBanners.length)
   }
 
   const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + banners.length) % banners.length)
+    if (validBanners.length === 0) return
+    setCurrentSlide((prev) => (prev - 1 + validBanners.length) % validBanners.length)
   }
 
-  if (banners.length === 0) return null
+  if (validBanners.length === 0) return null
 
   return (
     <div className="relative w-full h-[500px] md:h-[600px] overflow-hidden bg-black">
-      {banners.map((banner, index) => (
+      {validBanners.map((banner, index) => (
         <div
           key={banner.id}
           className={`absolute inset-0 transition-opacity duration-1000 ${
@@ -91,35 +107,39 @@ export function HeroSlideshow({ banners }: HeroSlideshowProps) {
         </div>
       ))}
 
-      {/* Navigation Buttons */}
-      <button
-        onClick={prevSlide}
-        className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/30 backdrop-blur-sm p-2 rounded-full transition-colors"
-        aria-label="Previous slide"
-      >
-        <ChevronLeft className="w-6 h-6 text-white" />
-      </button>
-      <button
-        onClick={nextSlide}
-        className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/30 backdrop-blur-sm p-2 rounded-full transition-colors"
-        aria-label="Next slide"
-      >
-        <ChevronRight className="w-6 h-6 text-white" />
-      </button>
-
-      {/* Indicators */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
-        {banners.map((_, index) => (
+      {/* Navigation Buttons - Only show if more than one banner */}
+      {validBanners.length > 1 && (
+        <>
           <button
-            key={index}
-            onClick={() => setCurrentSlide(index)}
-            className={`w-3 h-3 rounded-full transition-all ${
-              index === currentSlide ? "bg-red-600 w-8" : "bg-white/50 hover:bg-white/70"
-            }`}
-            aria-label={`Go to slide ${index + 1}`}
-          />
-        ))}
-      </div>
+            onClick={prevSlide}
+            className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/30 backdrop-blur-sm p-2 rounded-full transition-colors z-10"
+            aria-label="Previous slide"
+          >
+            <ChevronLeft className="w-6 h-6 text-white" />
+          </button>
+          <button
+            onClick={nextSlide}
+            className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/30 backdrop-blur-sm p-2 rounded-full transition-colors z-10"
+            aria-label="Next slide"
+          >
+            <ChevronRight className="w-6 h-6 text-white" />
+          </button>
+
+          {/* Indicators */}
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+            {validBanners.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentSlide(index)}
+                className={`w-3 h-3 rounded-full transition-all ${
+                  index === currentSlide ? "bg-red-600 w-8" : "bg-white/50 hover:bg-white/70"
+                }`}
+                aria-label={`Go to slide ${index + 1}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   )
 }

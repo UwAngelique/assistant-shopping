@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Loader2 } from "lucide-react"
 import { getProducts, getCategories, type Product, type Category } from "@/lib/api"
 import { toast } from "sonner"
+import { toast } from "sonner"
 
 function ProductsContent() {
   const searchParams = useSearchParams()

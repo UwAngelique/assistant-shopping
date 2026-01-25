@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { HeroSlideshow } from "@/components/hero-slideshow"
 import { CategoryCardAPI } from "@/components/category-card-api"
 import { ProductCardAPI } from "@/components/product-card-api"
-import { getActiveBanners, getCategories, getProducts, type Category, type Product, type Banner } from "@/lib/api"
+import { getActiveBanners, getCategoriesWithProducts, getFeaturedProducts, type Category, type Product, type Banner } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, Loader2 } from "lucide-react"
 import Link from "next/link"
@@ -28,14 +28,14 @@ export default function HomePage() {
       
       const [bannersData, categoriesData, productsData] = await Promise.all([
         getActiveBanners(),
-        getCategories(),
-        getProducts(),
+        getCategoriesWithProducts(),
+        getFeaturedProducts(),
       ])
       
       setBanners(bannersData || [])
       setCategories(categoriesData || [])
-      // Show first 8 products as featured
-      setProducts((productsData || []).slice(0, 8))
+      // Show featured products
+      setProducts(productsData || [])
       
       console.log("✅ Backend connection successful!")
       console.log("📊 Backend Data Summary:")

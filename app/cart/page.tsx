@@ -5,18 +5,43 @@ import { CartItemComponent } from "@/components/cart-item"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { ShoppingBag, Tag } from "lucide-react"
+import { ShoppingBag, Tag, Truck, Smartphone } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { getActivePaymentSettings, type PaymentSettings } from "@/lib/api"
 
 export default function CartPage() {
   const { items, updateQuantity, removeItem, getTotalPrice } = useCartStore()
   const [referralCode, setReferralCode] = useState("")
   const [discount, setDiscount] = useState(0)
+  const [paymentMethods, setPaymentMethods] = useState<PaymentSettings[]>([])
 
   const subtotal = getTotalPrice()
   const shipping = subtotal > 0 ? 10 : 0
   const total = subtotal + shipping - discount
+
+  useEffect(() => {
+    const fetchPaymentMethods = async () => {
+      try {
+        const methods = await getActivePaymentSettings()
+        // Ensure ON_DELIVERY is always included
+        const hasOnDelivery = methods.some((m: PaymentSettings) => m.paymentMethod === "ON_DELIVERY")
+        if (!hasOnDelivery) {
+          methods.push({
+            id: 0,
+            paymentMethod: "ON_DELIVERY",
+            paymentValue: "",
+            isActive: true,
+            displayName: "Pay on Delivery"
+          })
+        }
+        setPaymentMethods(methods.filter((m: PaymentSettings) => m.isActive))
+      } catch (error) {
+        console.error("Failed to load payment methods:", error)
+      }
+    }
+    fetchPaymentMethods()
+  }, [])
 
   const applyReferralCode = () => {
     // Mock referral code validation
@@ -106,6 +131,25 @@ export default function CartPage() {
                     </Button>
                   </div>
                 </div>
+
+                {/* Payment Methods Preview */}
+                {paymentMethods.length > 0 && (
+                  <div className="space-y-2 pt-4 border-t">
+                    <label className="text-sm font-medium">Available Payment Methods</label>
+                    <div className="space-y-2">
+                      {paymentMethods.slice(0, 3).map((method) => (
+                        <div key={method.id || method.paymentMethod} className="flex items-center gap-2 text-sm text-muted-foreground">
+                          {method.paymentMethod === "ON_DELIVERY" && <Truck className="h-4 w-4" />}
+                          {(method.paymentMethod === "MOMO_CODE" || method.paymentMethod === "MTN_NUMBER" || method.paymentMethod === "TIGO_NUMBER" || method.paymentMethod === "AIRTEL_NUMBER") && <Smartphone className="h-4 w-4" />}
+                          <span>{method.displayName || method.paymentMethod}</span>
+                        </div>
+                      ))}
+                      {paymentMethods.length > 3 && (
+                        <p className="text-xs text-muted-foreground">+{paymentMethods.length - 3} more options</p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </CardContent>
               <CardFooter className="flex-col gap-2">
                 <Button className="w-full bg-black hover:bg-red-600 text-white" size="lg" asChild>

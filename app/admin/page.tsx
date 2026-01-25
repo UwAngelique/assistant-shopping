@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Package, ShoppingCart, Users, DollarSign, TrendingUp, ImageIcon, LayoutDashboard, Tag } from "lucide-react"
+import { Package, ShoppingCart, Users, DollarSign, TrendingUp, ImageIcon, LayoutDashboard, Tag, Settings } from "lucide-react"
 import Link from "next/link"
 
 export default function AdminDashboard() {
@@ -142,6 +142,25 @@ export default function AdminDashboard() {
               </p>
               <Button className="w-full bg-black hover:bg-red-600" asChild>
                 <Link href="/admin/orders">View Orders</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-red-100 rounded-lg">
+                  <Settings className="h-6 w-6 text-red-600" />
+                </div>
+                <CardTitle>Site Settings</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                Manage About Us, Contact Us, and Connect With Us sections in the footer
+              </p>
+              <Button className="w-full bg-black hover:bg-red-600" asChild>
+                <Link href="/admin/site-settings">Manage Settings</Link>
               </Button>
             </CardContent>
           </Card>
