@@ -233,6 +233,7 @@ export interface User {
   role?: string // SELLER or BUYER
   employeeRole?: string // OWNER, MANAGER, or STAFF (if employee)
   employer?: User // If employee, reference to employer
+  referralCode?: string
 }
 
 export interface UserRequest {
@@ -242,6 +243,7 @@ export interface UserRequest {
   phone?: string
   address?: string
   role?: string
+  referralCode?: string
 }
 
 export interface LoginRequest {
@@ -951,5 +953,54 @@ export async function getPaymentSettingByMethod(method: string): Promise<Payment
     console.error('Error fetching payment setting:', error)
     return null
   }
+}
+
+// Referral API
+export interface ReferralStats {
+  referralCode: string
+  totalEarnings: number
+  referredCount: number
+  commissionRate: string
+}
+
+export interface ReferralEarningItem {
+  id: number
+  amount: number
+  status: string
+  referredUserEmail: string
+  orderNumber: string
+  createdAt: string
+}
+
+export async function getReferralCode(userId: number): Promise<string> {
+  const response = await fetch(`${API_BASE_URL}/referral/code?userId=${userId}`)
+  const data = await response.json()
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to get referral code')
+  }
+  return data.referralCode
+}
+
+export async function getReferralStats(userId: number): Promise<ReferralStats> {
+  const response = await fetch(`${API_BASE_URL}/referral/stats?userId=${userId}`)
+  const data = await response.json()
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to get referral stats')
+  }
+  return {
+    referralCode: data.referralCode,
+    totalEarnings: data.totalEarnings ?? 0,
+    referredCount: data.referredCount ?? 0,
+    commissionRate: data.commissionRate ?? '10%',
+  }
+}
+
+export async function getReferralEarnings(userId: number): Promise<ReferralEarningItem[]> {
+  const response = await fetch(`${API_BASE_URL}/referral/earnings?userId=${userId}`)
+  const data = await response.json()
+  if (!response.ok || data.error) {
+    throw new Error(data.error || 'Failed to get referral earnings')
+  }
+  return data.earnings ?? []
 }
 

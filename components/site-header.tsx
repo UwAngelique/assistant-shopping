@@ -125,6 +125,12 @@ export function SiteHeader() {
                         Dashboard
                       </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/referral" className="flex items-center gap-2">
+                        <Gift className="h-4 w-4" />
+                        Referral
+                      </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => {
                         logout()

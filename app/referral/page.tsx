@@ -1,34 +1,96 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Copy, Share2, DollarSign, Users, TrendingUp, Gift } from "lucide-react"
+import { Copy, Share2, DollarSign, Users, TrendingUp, Gift, Loader2 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useUserStore } from "@/lib/user-store"
+import { getReferralCode, getReferralStats, getReferralEarnings, type ReferralStats as ReferralStatsType, type ReferralEarningItem } from "@/lib/api"
+import { toast } from "sonner"
 
 export default function ReferralPage() {
-  const [referralCode] = useState("SHOP2024ABC")
+  const user = useUserStore((s) => s.user)
+  const [referralCode, setReferralCode] = useState("")
+  const [stats, setStats] = useState<ReferralStatsType | null>(null)
+  const [earnings, setEarnings] = useState<ReferralEarningItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [earningsLoading, setEarningsLoading] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  const referralLink = `https://shoppingassistant.com?ref=${referralCode}`
+  const baseUrl = typeof window !== "undefined" ? window.location.origin : ""
+  const referralLink = referralCode ? `${baseUrl}?ref=${referralCode}` : ""
+
+  useEffect(() => {
+    if (!user?.id) {
+      setLoading(false)
+      return
+    }
+    let cancelled = false
+    setLoading(true)
+    Promise.all([
+      getReferralCode(user.id).then((code) => {
+        if (!cancelled) setReferralCode(code)
+      }),
+      getReferralStats(user.id).then((s) => {
+        if (!cancelled) setStats(s)
+      }),
+      getReferralEarnings(user.id).then((list) => {
+        if (!cancelled) setEarnings(list)
+      }),
+    ]).catch(() => {
+      if (!cancelled) toast.error("Failed to load referral data")
+    }).finally(() => {
+      if (!cancelled) setLoading(false)
+      if (!cancelled) setEarningsLoading(false)
+    })
+    setEarningsLoading(true)
+    return () => { cancelled = true }
+  }, [user?.id])
 
   const copyToClipboard = () => {
+    if (!referralLink) return
     navigator.clipboard.writeText(referralLink)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+    toast.success("Link copied!")
   }
 
   const shareReferral = () => {
-    if (navigator.share) {
-      navigator
-        .share({
-          title: "Shopping Assistant",
-          text: `Join Shopping Assistant and get amazing deals! Use my referral code: ${referralCode}`,
-          url: referralLink,
-        })
-        .catch(() => {})
-    }
+    if (!referralLink || !navigator.share) return
+    navigator
+      .share({
+        title: "Shopping Assistant",
+        text: `Join Shopping Assistant and get amazing deals! Use my referral code: ${referralCode}`,
+        url: referralLink,
+      })
+      .then(() => toast.success("Shared!"))
+      .catch(() => {})
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen py-12 flex items-center justify-center">
+        <Card className="max-w-md mx-4">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Gift className="h-6 w-6 text-red-600" />
+              Referral Program
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground mb-4">
+              Log in to get your referral link, share it with friends, and earn commission when they make a purchase.
+            </p>
+            <Button asChild className="w-full">
+              <Link href="/login">Log in</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   return (
@@ -47,32 +109,43 @@ export default function ReferralPage() {
 
         {/* Stats Cards */}
         <div className="grid md:grid-cols-3 gap-6 mb-12">
-          <Card>
+          <Card className="bg-white border-0 shadow-lg shadow-gray-200/80">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">Total Earnings</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">$243.50</div>
-              <p className="text-xs text-green-600 flex items-center mt-1">
-                <TrendingUp className="h-3 w-3 mr-1" />
-                +12% this month
-              </p>
+              {loading ? (
+                <Loader2 className="h-6 w-6 animate-spin text-red-600" />
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-red-600">
+                    RWF {(stats?.totalEarnings ?? 0).toFixed(2)}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">From referred purchases</p>
+                </>
+              )}
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-white border-0 shadow-lg shadow-gray-200/80">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">Referrals</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">23</div>
-              <p className="text-xs text-muted-foreground mt-1">Total people referred</p>
+              {loading ? (
+                <Loader2 className="h-6 w-6 animate-spin text-red-600" />
+              ) : (
+                <>
+                  <div className="text-2xl font-bold">{stats?.referredCount ?? 0}</div>
+                  <p className="text-xs text-muted-foreground mt-1">Total people referred</p>
+                </>
+              )}
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-white border-0 shadow-lg shadow-gray-200/80">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">Commission Rate</CardTitle>
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
@@ -97,27 +170,36 @@ export default function ReferralPage() {
                 <CardTitle>Your Referral Code</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Referral Code</label>
-                  <div className="flex gap-2">
-                    <Input value={referralCode} readOnly className="text-lg font-mono" />
-                    <Button variant="outline" onClick={copyToClipboard}>
-                      <Copy className="h-4 w-4 mr-2" />
-                      {copied ? "Copied!" : "Copy"}
-                    </Button>
+                {loading ? (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading your code…
                   </div>
-                </div>
+                ) : (
+                  <>
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Referral Code</label>
+                      <div className="flex gap-2">
+                        <Input value={referralCode} readOnly className="text-lg font-mono" />
+                        <Button variant="outline" onClick={copyToClipboard} disabled={!referralCode}>
+                          <Copy className="h-4 w-4 mr-2" />
+                          {copied ? "Copied!" : "Copy link"}
+                        </Button>
+                      </div>
+                    </div>
 
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Referral Link</label>
-                  <div className="flex gap-2">
-                    <Input value={referralLink} readOnly className="text-sm" />
-                    <Button variant="outline" onClick={shareReferral}>
-                      <Share2 className="h-4 w-4 mr-2" />
-                      Share
-                    </Button>
-                  </div>
-                </div>
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Referral Link</label>
+                      <div className="flex gap-2">
+                        <Input value={referralLink} readOnly className="text-sm" />
+                        <Button variant="outline" onClick={shareReferral} disabled={!referralLink}>
+                          <Share2 className="h-4 w-4 mr-2" />
+                          Share
+                        </Button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
 
@@ -205,32 +287,36 @@ export default function ReferralPage() {
                 <CardTitle>Recent Earnings</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {[
-                    { date: "2024-01-15", referral: "john@example.com", amount: 29.99, status: "paid" },
-                    { date: "2024-01-14", referral: "jane@example.com", amount: 14.99, status: "paid" },
-                    { date: "2024-01-13", referral: "bob@example.com", amount: 49.99, status: "pending" },
-                    { date: "2024-01-12", referral: "alice@example.com", amount: 19.99, status: "paid" },
-                    { date: "2024-01-11", referral: "charlie@example.com", amount: 39.99, status: "paid" },
-                  ].map((earning, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex-1">
-                        <p className="font-medium">{earning.referral}</p>
-                        <p className="text-sm text-muted-foreground">{earning.date}</p>
+                {earningsLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-red-600" />
+                  </div>
+                ) : earnings.length === 0 ? (
+                  <p className="text-center py-8 text-muted-foreground">No earnings yet. Share your code to start earning!</p>
+                ) : (
+                  <div className="space-y-4">
+                    {earnings.map((earning) => (
+                      <div key={earning.id} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div className="flex-1">
+                          <p className="font-medium">{earning.referredUserEmail}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {earning.orderNumber} · {earning.createdAt?.slice(0, 10)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <span className="font-bold text-red-600">RWF {earning.amount.toFixed(2)}</span>
+                          <span
+                            className={`text-xs px-2 py-1 rounded ${
+                              earning.status === "PAID" ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            {earning.status}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-4">
-                        <span className="font-bold text-red-600">RWF {earning.amount.toFixed(2)}</span>
-                        <span
-                          className={`text-xs px-2 py-1 rounded ${
-                            earning.status === "paid" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
-                          }`}
-                        >
-                          {earning.status.charAt(0).toUpperCase() + earning.status.slice(1)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -241,23 +327,15 @@ export default function ReferralPage() {
               <CardContent className="space-y-4">
                 <div className="p-4 bg-gray-50 rounded-lg">
                   <div className="flex justify-between mb-2">
-                    <span className="text-muted-foreground">Available Balance</span>
-                    <span className="font-bold text-red-600">$243.50</span>
-                  </div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-muted-foreground">Pending Balance</span>
-                    <span className="font-medium">$49.99</span>
-                  </div>
-                  <div className="border-t pt-2 mt-2 flex justify-between">
-                    <span className="font-semibold">Total Earnings</span>
-                    <span className="font-bold text-lg">$293.49</span>
+                    <span className="text-muted-foreground">Total Earnings</span>
+                    <span className="font-bold text-red-600">RWF {(stats?.totalEarnings ?? 0).toFixed(2)}</span>
                   </div>
                 </div>
-                <Button className="w-full bg-black hover:bg-red-600" size="lg">
-                  Request Payout
+                <Button className="w-full bg-black hover:bg-red-600" size="lg" disabled>
+                  Request Payout (coming soon)
                 </Button>
                 <p className="text-xs text-center text-muted-foreground">
-                  Minimum payout: $50 | Processing time: 5-7 business days
+                  Payouts will be available in a future update.
                 </p>
               </CardContent>
             </Card>

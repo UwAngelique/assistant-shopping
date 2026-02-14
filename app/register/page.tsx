@@ -1,22 +1,24 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, Suspense } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { registerUser } from "@/lib/api"
 import { useUserStore } from "@/lib/user-store"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 import Image from "next/image"
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const setUser = useUserStore((state) => state.setUser)
+  const refCode = searchParams.get("ref")?.trim() || undefined
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     name: "",
@@ -46,7 +48,8 @@ export default function RegisterPage() {
         password: formData.password,
         name: formData.name,
         phone: formData.phone || undefined,
-        role: "BUYER", // Registration is only for buyers
+        role: "BUYER",
+        referralCode: refCode,
       })
 
       setUser(user)
@@ -77,7 +80,9 @@ export default function RegisterPage() {
             </Link>
           </div>
           <CardTitle className="text-3xl font-bold">Create Account</CardTitle>
-          <p className="text-muted-foreground mt-2">Join Shopping Assistant today</p>
+          <p className="text-muted-foreground mt-2">
+            {refCode ? "You were referred! Your referrer will earn when you shop." : "Join Shopping Assistant today"}
+          </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -135,11 +140,7 @@ export default function RegisterPage() {
               />
             </div>
 
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm text-blue-800">
-                <strong>Note:</strong> Registration is for buyers only. Sellers are added by administrators via database.
-              </p>
-            </div>
+           
 
             <Button type="submit" className="w-full bg-black hover:bg-red-600" size="lg" disabled={loading}>
               {loading ? (
@@ -162,5 +163,17 @@ export default function RegisterPage() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-gray-50">
+        <Card className="w-full max-w-md"><CardContent className="pt-6">Loading…</CardContent></Card>
+      </div>
+    }>
+      <RegisterForm />
+    </Suspense>
   )
 }

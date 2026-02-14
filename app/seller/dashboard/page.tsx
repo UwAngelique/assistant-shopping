@@ -241,6 +241,7 @@ function SellerDashboardContent() {
         { key: "show_about_us", value: siteSettings.show_about_us !== "false" ? "true" : "false", isActive: true },
         { key: "show_contact_us", value: siteSettings.show_contact_us !== "false" ? "true" : "false", isActive: true },
         { key: "show_connect_with_us", value: siteSettings.show_connect_with_us !== "false" ? "true" : "false", isActive: true },
+        { key: "referral_commission_percent", value: String(siteSettings.referral_commission_percent ?? "10").trim(), isActive: true },
       ]
 
       await Promise.all(settingsToSave.map((setting) =>
@@ -773,61 +774,69 @@ function SellerDashboardContent() {
           <div className="space-y-6">
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+              <Card className="bg-white border-0 shadow-lg shadow-gray-200/80 hover:shadow-xl hover:shadow-gray-200/90 transition-shadow">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium text-white/90">Total Sales</CardTitle>
-                  <DollarSign className="h-4 w-4 text-white/80" />
+                  <CardTitle className="text-sm font-medium text-gray-600">Total Sales</CardTitle>
+                  <div className="rounded-lg bg-blue-100 p-2">
+                    <DollarSign className="h-4 w-4 text-blue-600" />
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-white">
+                  <div className="text-2xl font-bold text-gray-900">
                     RWF {salesReport?.totalSales?.toFixed(2) || "0.00"}
                   </div>
-                  <p className="text-xs text-white/80 mt-1">
+                  <p className="text-xs text-gray-500 mt-1">
                     {salesReport?.totalOrders || 0} total orders
                   </p>
                 </CardContent>
               </Card>
 
-              <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white">
+              <Card className="bg-white border-0 shadow-lg shadow-gray-200/80 hover:shadow-xl hover:shadow-gray-200/90 transition-shadow">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium text-white/90">Paid Orders</CardTitle>
-                  <CheckCircle className="h-4 w-4 text-white/80" />
+                  <CardTitle className="text-sm font-medium text-gray-600">Paid Orders</CardTitle>
+                  <div className="rounded-lg bg-emerald-100 p-2">
+                    <CheckCircle className="h-4 w-4 text-emerald-600" />
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-white">
+                  <div className="text-2xl font-bold text-gray-900">
                     {salesReport?.paidOrders || 0}
                   </div>
-                  <p className="text-xs text-white/80 mt-1">
+                  <p className="text-xs text-gray-500 mt-1">
                     RWF {paymentStats?.paidAmount?.toFixed(2) || "0.00"} received
                   </p>
                 </CardContent>
               </Card>
 
-              <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+              <Card className="bg-white border-0 shadow-lg shadow-gray-200/80 hover:shadow-xl hover:shadow-gray-200/90 transition-shadow">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium text-white/90">Pending Orders</CardTitle>
-                  <ShoppingCart className="h-4 w-4 text-white/80" />
+                  <CardTitle className="text-sm font-medium text-gray-600">Pending Orders</CardTitle>
+                  <div className="rounded-lg bg-amber-100 p-2">
+                    <ShoppingCart className="h-4 w-4 text-amber-600" />
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-white">
+                  <div className="text-2xl font-bold text-gray-900">
                     {orders.filter(order => order.status === "OPEN").length}
                   </div>
-                  <p className="text-xs text-white/80 mt-1">
+                  <p className="text-xs text-gray-500 mt-1">
                     Orders with OPEN status
                   </p>
                 </CardContent>
               </Card>
 
-              <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+              <Card className="bg-white border-0 shadow-lg shadow-gray-200/80 hover:shadow-xl hover:shadow-gray-200/90 transition-shadow">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium text-white/90">Total Products</CardTitle>
-                  <Package className="h-4 w-4 text-white/80" />
+                  <CardTitle className="text-sm font-medium text-gray-600">Total Products</CardTitle>
+                  <div className="rounded-lg bg-violet-100 p-2">
+                    <Package className="h-4 w-4 text-violet-600" />
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-white">
+                  <div className="text-2xl font-bold text-gray-900">
                     {productStats?.totalProducts || 0}
                   </div>
-                  <p className="text-xs text-white/80 mt-1">
+                  <p className="text-xs text-gray-500 mt-1">
                     {productStats?.inStockProducts || 0} in stock
                   </p>
                 </CardContent>
@@ -2654,6 +2663,35 @@ function SellerDashboardContent() {
                       rows={3}
                     />
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Referral Commission (global) */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="h-5 w-5 text-red-600" />
+                  Referral Commission
+                </CardTitle>
+                <p className="text-sm text-muted-foreground font-normal">
+                  Global commission rate when a referred customer pays. Sellers earn this percentage on each paid order from their referrals.
+                </p>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <Label htmlFor="referral_commission_percent">Commission (%)</Label>
+                  <Input
+                    id="referral_commission_percent"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    value={siteSettings.referral_commission_percent ?? "10"}
+                    onChange={(e) => updateSiteSetting("referral_commission_percent", e.target.value)}
+                    placeholder="10"
+                  />
+                  <p className="text-xs text-muted-foreground">e.g. 10 = 10% of order total</p>
                 </div>
               </CardContent>
             </Card>

@@ -8,7 +8,7 @@ import { getUserOrders, getOrderByOrderNumber, type OrderTransaction } from "@/l
 import { toast } from "sonner"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ShoppingCart, Package, CheckCircle, Clock, Truck, XCircle, Loader2, Home, LogOut } from "lucide-react"
+import { ShoppingCart, Package, CheckCircle, Clock, Truck, XCircle, Loader2, Home, LogOut, Gift } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 export default function BuyerDashboardPage() {
@@ -139,6 +139,12 @@ export default function BuyerDashboardPage() {
             <p className="text-muted-foreground">Welcome back, {user.name}!</p>
           </div>
           <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link href="/referral">
+                <Gift className="h-4 w-4 mr-2" />
+                Referral
+              </Link>
+            </Button>
             <Button asChild variant="outline">
               <Link href="/">
                 <Home className="h-4 w-4 mr-2" />
