@@ -78,18 +78,18 @@ export function SellerSidebar() {
         </Button>
       </div>
 
-      {/* Sidebar - all red; only text/icon colors vary */}
+      {/* Sidebar - white with shadow */}
       <aside
         className={cn(
-          "fixed lg:static inset-y-0 left-0 z-40 w-64 bg-red-600 border-r border-red-700 transform transition-transform duration-300 ease-in-out lg:translate-x-0",
+          "fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0",
           isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       >
         <div className="flex flex-col h-full">
-          {/* Logo Section - red background, text color only */}
-          <div className="p-4 mx-3 mt-3 rounded-xl bg-red-600 shadow-md border border-red-500/50">
+          {/* Logo Section */}
+          <div className="p-4 mx-3 mt-3 rounded-xl bg-gray-50 shadow-sm border border-gray-200">
             <Link href="/seller/dashboard?tab=categories" className="flex items-center gap-3">
-              <div className="relative w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden border border-red-500/50 shadow-sm bg-white/10">
+              <div className="relative w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden border border-gray-200 shadow-sm bg-white">
                 <Image
                   src="/images/logo.jpg"
                   alt="Shopping Assistant"
@@ -105,7 +105,7 @@ export function SellerSidebar() {
             </Link>
           </div>
 
-          {/* Navigation Menu - red background, text/icon colors only */}
+          {/* Navigation Menu */}
           <nav className="flex-1 overflow-y-auto p-3 space-y-1.5">
             {visibleMenuItems.map((item) => {
               const Icon = item.icon
@@ -117,10 +117,10 @@ export function SellerSidebar() {
                   href={href}
                   onClick={() => setIsMobileOpen(false)}
                   className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 bg-red-600 hover:bg-red-700",
+                    "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200",
                     isActive
-                      ? "text-white ring-2 ring-white/80 shadow-md"
-                      : "text-gray-900 hover:text-white"
+                      ? "bg-gray-100 text-gray-900 ring-1 ring-gray-200 shadow-sm font-medium"
+                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
                   )}
                 >
                   <Icon className="h-5 w-5 flex-shrink-0 [currentColor]" />
@@ -130,12 +130,12 @@ export function SellerSidebar() {
             })}
           </nav>
 
-          {/* Bottom Actions - red background, text color only */}
-          <div className="p-3 space-y-1.5 border-t border-red-500/50">
+          {/* Bottom Actions */}
+          <div className="p-3 space-y-1.5 border-t border-gray-200">
             <Link
               href="/"
               onClick={() => setIsMobileOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-600 text-gray-900 hover:bg-red-700 hover:text-white transition-all"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-all"
             >
               <Home className="h-5 w-5" />
               <span className="font-medium">View Store</span>
@@ -143,7 +143,7 @@ export function SellerSidebar() {
             <Button
               variant="ghost"
               onClick={handleLogout}
-              className="w-full justify-start rounded-xl bg-red-600 text-gray-900 hover:bg-red-700 hover:text-white"
+              className="w-full justify-start rounded-xl text-gray-700 hover:bg-gray-50 hover:text-gray-900"
             >
               <LogOut className="h-5 w-5 mr-3" />
               Logout
